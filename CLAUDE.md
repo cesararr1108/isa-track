@@ -11,7 +11,7 @@ SaaS de logística y rastreo de domicilios para empresas de Medellín (multiempr
 - **Panel web:** Inertia.js + Vue 3 + TypeScript + Vite. Mapas: Leaflet + MapLibre (empaquetados, sin CDN).
 - **Prototipo de demostración:** `docs/prototipo/index.html` (HTML suelto, datos en memoria; ya no es la app real).
 - **Colores corporativos:** azul profundo `#0B1F3A` (menú, encabezados), verde menta `#00C896` (botones, confirmaciones, "en camino"), ámbar `#FFB800` (alertas, tarifas, puntos de interés). Tokens en `resources/js/shared/styles/tokens.css`.
-- **Documentación:** `README.md` (instalación y recetas), `docs/mapa-funciones.pdf` (mapa visual de funciones con capturas, para explicar el sistema), `docs/app-mensajero.md` (app del mensajero: PWA, instalación y paso a Capacitor), `docs/API.md` (manual de la API con ejemplos reales; PDF en `docs/manual-api.pdf`), `docs/guia-panel-frontend.pdf` (cómo funciona Vue/Vite/Inertia).
+- **Documentación:** `README.md` (instalación y recetas), `docs/mapa-funciones.pdf` (mapa visual de funciones con capturas, para explicar el sistema), `docs/app-mensajero.md` (app del mensajero: PWA, cola sin señal y app Android con Capacitor), `docs/API.md` (manual de la API con ejemplos reales; PDF en `docs/manual-api.pdf`), `docs/guia-panel-frontend.pdf` (cómo funciona Vue/Vite/Inertia).
 
 ## 2. Comandos
 
@@ -156,4 +156,4 @@ Producción: `APP_ENV=production`, `APP_DEBUG=false`. Con HTTPS: `SESSION_SECURE
 
 ## 10. Pendiente
 
-App del mensajero: GPS en segundo plano envolviendo la PWA con Capacitor (ver `docs/app-mensajero.md`), WhatsApp real (`WhatsAppCustomerNotifier` + colas Redis), tiempo real con Reverb, 2FA para administradores, PostGIS para consultas por zona, importación desde Excel/Shopify reutilizando `CreateOrderHandler`, etiquetas QR por paquete.
+App del mensajero: compilar y probar el APK Android en un celular real (Capacitor ya integrado: `android/`, `capacitor.config.ts`) e iOS; WhatsApp real (`WhatsAppCustomerNotifier` + colas Redis), tiempo real con Reverb, 2FA para administradores, PostGIS para consultas por zona, importación desde Excel/Shopify reutilizando `CreateOrderHandler`, etiquetas QR por paquete.

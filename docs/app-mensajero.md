@@ -48,18 +48,36 @@ tests/Feature/DriverAppTest.php
 
 Si cambias el service worker, sube `VERSION` en `public/sw-mensajero.js` para que los celulares tomen el nuevo.
 
-## Limitación de la PWA y siguiente paso (Capacitor)
+## App Android con GPS en segundo plano (Capacitor)
 
-El navegador **deja de enviar el GPS si el mensajero bloquea la pantalla o cambia de app** (sobre todo en iPhone).
-Para GPS en segundo plano se envuelve esta misma app con **Capacitor** (app Android real):
+El navegador **deja de enviar el GPS si el mensajero bloquea la pantalla o cambia de app**. Por eso la misma PWA
+viene envuelta en una app Android (proyecto en `android/`, configuración en `capacitor.config.ts`):
 
-1. `npm i @capacitor/core @capacitor/cli @capacitor/android` → `npx cap init "ISA Mensajero" com.isatrack.mensajero` → `npx cap add android`.
-2. En `capacitor.config.ts` usar `server.url: 'https://<dominio>/mensajero'`: la app carga el sitio, la sesión
-   funciona igual y los cambios de pantallas llegan sin publicar una versión nueva.
-3. En `resources/js/modules/driver/device/location.ts`, si `Capacitor.isNativePlatform()`, usar un plugin de GPS en segundo
-   plano (p. ej. `@capacitor-community/background-geolocation`), que muestra la notificación fija que exige Android.
-4. `npx cap open android` → generar el APK/AAB en Android Studio. Se puede repartir el APK directo o publicarlo en Play Store
-   (declarando el uso de ubicación).
+- La app **carga el sitio real** (`/mensajero` del dominio): misma sesión, mismas pantallas y misma cola sin señal.
+  Un cambio en las pantallas llega con `npm run build` + despliegue, **sin publicar una versión nueva** de la app.
+- `device/location.ts` detecta `Capacitor.isNativePlatform()` y usa `@capacitor-community/background-geolocation`:
+  un servicio en primer plano con la notificación fija "Compartiendo tu ubicación…" (la exige Android) que sigue
+  enviando cada ~30 s (o al moverse 25 m) con la pantalla bloqueada. Se activa solo mientras hay ruta en curso o pedido en camino.
+- Los permisos (ubicación, servicio en primer plano, notificaciones) los declara el propio plugin. En el primer uso
+  Android pide ubicación; para segundo plano el mensajero debe elegir **"Permitir todo el tiempo"** (la app lo explica y abre Ajustes).
+- Dentro de la app no se muestra el aviso de "instalar".
 
-La cola sin señal ya funciona en la PWA. Límite: si el celular pierde la señal justo antes de que la respuesta llegue, el reenvío
+### Generar el APK (necesita Android Studio, en tu computador)
+
+```bash
+export ISA_APP_URL=https://tu-dominio.com     # HTTPS obligatorio
+npm ci && npm run android:sync                # copia la configuración al proyecto Android
+npm run android:open                          # abre Android Studio → Build > Build APK(s) / Android App Bundle
+```
+
+Antes de repartirla: cambiar el ícono y el nombre en `android/app/src/main/res`, firmar el APK/AAB (Play Store exige AAB firmado)
+y, si se publica en Play Store, **declarar el uso de ubicación en segundo plano** en el formulario de Play Console
+(con el motivo: seguimiento de la entrega en curso, visible para el cliente y para despacho).
+
+### Pendiente
+- Compilar y probar en un celular real (este entorno no tiene Android SDK).
+- iPhone: `npx cap add ios` (requiere Mac con Xcode); el plugin ya trae soporte iOS.
+- Si se reparte el APK directo: Android avisa de "origen desconocido"; para flotas grandes conviene Play Store (distribución interna).
+
+Limitación de la cola sin señal: si el celular pierde la señal justo antes de que la respuesta llegue, el reenvío
 resulta duplicado; el servidor lo rechaza (pedido ya entregado) y la app lo descarta mostrando el aviso.
