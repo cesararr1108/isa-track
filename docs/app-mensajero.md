@@ -17,6 +17,10 @@ permisos y los mismos casos de uso que el panel y la API.
   (`POST /mensajero/ubicacion`) y pide que no se apague la pantalla (Wake Lock). El mapa en vivo la muestra.
 - Cada cambio de estado y la entrega guardan la ubicación en el historial.
 - Sin señal, al abrir la app se ve una página de "Estás sin señal" en vez del error del navegador.
+- **Entregas sin señal:** si al confirmar una entrega (o al salir a entregar / reportar novedad) no hay conexión, el envío
+  queda guardado en el celular (IndexedDB, con foto y firma) y se reenvía solo al volver la señal, al abrir la app y cada
+  minuto. Arriba aparece "N envío(s) guardado(s) sin enviar" con botón *Reintentar*. Si el servidor lo rechaza (p. ej. despacho
+  reasignó el pedido) se muestra el motivo y se descarta; si la sesión venció, se conserva y pide iniciar sesión de nuevo.
 
 ## Instalarla en el celular
 
@@ -37,7 +41,8 @@ resources/js/modules/driver/
   pages/DriverHome.vue, pages/DriverOrder.vue
   components/DeliveryForm.vue, SignaturePad.vue, InstallBanner.vue
   layouts/DriverLayout.vue
-  device/   ← todo lo que toca el celular: location.ts (GPS), camera.ts (foto), http.ts (sesión), pwa.ts (instalar)
+  device/   ← todo lo que toca el celular: location.ts (GPS), camera.ts (foto), http.ts (sesión), pwa.ts (instalar),
+              offlineQueue.ts (cola de envíos sin señal)
 tests/Feature/DriverAppTest.php
 ```
 
@@ -56,4 +61,5 @@ Para GPS en segundo plano se envuelve esta misma app con **Capacitor** (app Andr
 4. `npx cap open android` → generar el APK/AAB en Android Studio. Se puede repartir el APK directo o publicarlo en Play Store
    (declarando el uso de ubicación).
 
-Pendiente para la etapa siguiente: guardar entregas hechas sin señal y enviarlas cuando vuelva la conexión.
+La cola sin señal ya funciona en la PWA. Límite: si el celular pierde la señal justo antes de que la respuesta llegue, el reenvío
+resulta duplicado; el servidor lo rechaza (pedido ya entregado) y la app lo descarta mostrando el aviso.

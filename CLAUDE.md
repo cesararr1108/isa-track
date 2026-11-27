@@ -56,7 +56,7 @@ Fuera de `src/`: `app/Models/User.php` (usuario con rol, permisos extra/quitados
 - `routes/api.php` → API JSON `/api/*` (token Sanctum) para integraciones y una futura app nativa.
 - Validación de formato compartida en FormRequests: `CreateOrderRequest`, `DeliverOrderRequest`, `CarrierRequest`, `CarrierPhotoRequest`, `ZoneRequest`.
 
-**Frontend** (`resources/js/`): `app.ts` resuelve `modules/<modulo>/pages/<Pagina>.vue`. `modules/{auth,dashboard,orders,routes,live,fleet,zones,cash,reports,users,driver}`. `modules/driver/device/` concentra lo que toca el celular (GPS, cámara, sesión, instalación): ahí entra Capacitor. Compartido en `shared/` (`layouts/AppLayout.vue`, `map/createMap.ts` + `map/useMap.ts`, `ui/`, `lib/format.ts`, `lib/permissions.ts`). Tipos de props en `types/index.ts`. `tracking.ts` = mapa de la página pública `/rastreo/{codigo}` (Blade `resources/views/tracking/show.blade.php`).
+**Frontend** (`resources/js/`): `app.ts` resuelve `modules/<modulo>/pages/<Pagina>.vue`. `modules/{auth,dashboard,orders,routes,live,fleet,zones,cash,reports,users,driver}`. `modules/driver/device/` concentra lo que toca el celular (GPS, cámara, sesión, instalación, cola de envíos sin señal `offlineQueue.ts`): ahí entra Capacitor. Compartido en `shared/` (`layouts/AppLayout.vue`, `map/createMap.ts` + `map/useMap.ts`, `ui/`, `lib/format.ts`, `lib/permissions.ts`). Tipos de props en `types/index.ts`. `tracking.ts` = mapa de la página pública `/rastreo/{codigo}` (Blade `resources/views/tracking/show.blade.php`).
 
 **Configuración del negocio:** `config/isa.php` (roles y permisos, catálogo de permisos, menú `navigation`, transiciones, estados y colores, motivos de novedad, prueba de entrega, medios de pago, caja, marca, mapas, bodega, flota).
 
@@ -156,4 +156,4 @@ Producción: `APP_ENV=production`, `APP_DEBUG=false`. Con HTTPS: `SESSION_SECURE
 
 ## 10. Pendiente
 
-App del mensajero: entregas sin señal (cola y reenvío) y GPS en segundo plano envolviendo la PWA con Capacitor (ver `docs/app-mensajero.md`), WhatsApp real (`WhatsAppCustomerNotifier` + colas Redis), tiempo real con Reverb, 2FA para administradores, PostGIS para consultas por zona, importación desde Excel/Shopify reutilizando `CreateOrderHandler`, etiquetas QR por paquete.
+App del mensajero: GPS en segundo plano envolviendo la PWA con Capacitor (ver `docs/app-mensajero.md`), WhatsApp real (`WhatsAppCustomerNotifier` + colas Redis), tiempo real con Reverb, 2FA para administradores, PostGIS para consultas por zona, importación desde Excel/Shopify reutilizando `CreateOrderHandler`, etiquetas QR por paquete.

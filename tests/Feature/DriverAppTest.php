@@ -146,6 +146,25 @@ final class DriverAppTest extends TestCase
             ->where('order.delivery.photo_url', route('panel.orders.evidence', [$id, 'photo'])));
     }
 
+    public function test_queued_delivery_resent_as_json_is_accepted_once_and_a_duplicate_gets_a_clear_422(): void
+    {
+        $id = $this->assignedOrder($this->carrierId);
+        $this->actingAs($this->driver)->post("/mensajero/pedidos/{$id}/estado", ['status' => 'in_route'])->assertSessionHas('success');
+
+        $send = fn () => $this->actingAs($this->driver)->postJson("/mensajero/pedidos/{$id}/entregar", [
+            'receiver_name' => 'Carlos Restrepo',
+            'photo' => UploadedFile::fake()->image('entrega.jpg', 800, 600),
+            'signature' => UploadedFile::fake()->image('firma.png', 400, 180),
+        ]);
+
+        $send()->assertRedirect('/mensajero');
+        self::assertSame('delivered', OrderModel::query()->findOrFail($id)->status);
+
+        // Reenvío de lo mismo (la respuesta se perdió): la app lo descarta mostrando el mensaje.
+        $send()->assertStatus(422)->assertJsonStructure(['message']);
+        self::assertCount(2, Storage::disk('local')->allFiles("evidence/{$this->company}/{$id}"));
+    }
+
     public function test_location_from_the_app_updates_the_live_map(): void
     {
         $this->actingAs($this->driver)->postJson('/mensajero/ubicacion', ['latitude' => 6.25, 'longitude' => -75.56])->assertNoContent();

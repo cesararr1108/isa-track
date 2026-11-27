@@ -6,13 +6,17 @@ import { initials } from '@/shared/lib/format';
 import FlashToast from '@/shared/ui/FlashToast.vue';
 import { setupPwa } from '../device/pwa';
 import { sharing } from '../device/location';
+import { dismissRejected, flush, queue, startOfflineQueue } from '../device/offlineQueue';
 
 /** Marco de la app del mensajero: pensado para una mano y pantalla de celular. */
 defineProps<{ title: string; back?: string }>();
 
 const page = usePage<SharedProps>();
 const user = computed(() => page.props.auth.user);
-onMounted(setupPwa);
+onMounted(() => {
+    setupPwa();
+    startOfflineQueue();
+});
 
 const gps = computed(() => ({
     off: null,
@@ -47,6 +51,17 @@ const gps = computed(() => ({
             </details>
         </header>
         <p v-if="gps" class="gps" :class="gps.cls" role="status"><i aria-hidden="true" />{{ gps.text }}</p>
+        <p v-if="queue.hasPending.value" class="gps wait queue" role="status">
+            <i aria-hidden="true" />
+            {{ queue.authNeeded.value ? 'Inicia sesión de nuevo para enviar tus pendientes' : `${queue.pending.value} envío(s) guardado(s) sin enviar` }}
+            <button v-if="!queue.authNeeded.value" type="button" class="link" :disabled="queue.flushing.value" @click="flush">
+                {{ queue.flushing.value ? 'Enviando…' : 'Reintentar' }}
+            </button>
+        </p>
+        <div v-for="(r, i) in queue.rejected.value" :key="i" class="alert bad rej" role="alert">
+            <b>No se pudo registrar: {{ r.label }}.</b> {{ r.message }}
+            <button v-if="i === 0" type="button" class="link" @click="dismissRejected">Entendido</button>
+        </div>
         <main>
             <p v-if="page.props.errors.general" class="alert bad" role="alert">{{ page.props.errors.general }}</p>
             <slot />
@@ -74,6 +89,8 @@ const gps = computed(() => ({
 .gps.ok { background: var(--accent-soft); color: var(--accent-text); }
 .gps.ok i { animation: pulse 1.6s infinite; }
 .gps.wait { background: var(--sunken); color: var(--muted); }
+.queue .link { margin-left: auto; }
+.rej { margin: 8px 14px 0; }
 .gps.bad { background: var(--amber-soft); color: var(--amber-text); }
 main { padding: 14px 14px calc(40px + env(safe-area-inset-bottom)); display: grid; gap: 14px; align-content: start; }
 @keyframes pulse { 50% { opacity: .3; } }

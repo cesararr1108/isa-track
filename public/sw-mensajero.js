@@ -4,7 +4,7 @@
  * - Guarda los archivos del build (tienen nombre con hash, no cambian) para abrir rápido.
  * - Sin señal, al abrir la app muestra una página de "sin conexión" en vez del error del navegador.
  */
-const VERSION = 'isa-mensajero-v1';
+const VERSION = 'isa-mensajero-v2';
 const SHELL = ['/mensajero-app/sin-conexion.html', '/mensajero-app/icon-192.png'];
 
 self.addEventListener('install', (event) => {

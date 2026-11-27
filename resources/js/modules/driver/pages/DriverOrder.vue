@@ -7,6 +7,7 @@ import StatusPill from '@/shared/ui/StatusPill.vue';
 import DriverLayout from '../layouts/DriverLayout.vue';
 import DeliveryForm from '../components/DeliveryForm.vue';
 import { currentPosition, startSharing } from '../device/location';
+import { sendOrQueue, type QueuedField } from '../device/offlineQueue';
 
 const props = defineProps<{
     order: OrderDetail;
@@ -21,6 +22,7 @@ const mode = ref<'none' | 'deliver' | 'incident'>('none');
 const busy = ref(false);
 const reason = ref('customer_absent');
 const note = ref('');
+const errorMsg = ref<string | null>(null);
 
 watch(() => o.value.status, (s) => {
     mode.value = 'none';
@@ -40,11 +42,13 @@ const waze = computed(() => (hasPoint.value
 async function move(status: 'in_route' | 'incident', extra: Record<string, string> = {}) {
     busy.value = true;
     const pos = await currentPosition(4000);
-    router.post(`/mensajero/pedidos/${o.value.id}/estado`, {
-        status,
-        ...extra,
-        ...(pos ? { latitude: pos.latitude, longitude: pos.longitude } : {}),
-    }, { preserveScroll: true, onFinish: () => (busy.value = false) });
+    const fields: QueuedField[] = [{ key: 'status', value: status }];
+    for (const [k, v] of Object.entries(extra)) if (v) fields.push({ key: k, value: v });
+    if (pos) fields.push({ key: 'latitude', value: String(pos.latitude) }, { key: 'longitude', value: String(pos.longitude) });
+    const r = await sendOrQueue(`/mensajero/pedidos/${o.value.id}/estado`, `${status === 'in_route' ? 'Salida' : 'Novedad'}: ${o.value.recipient.name}`, fields);
+    busy.value = false;
+    if (r.kind === 'rejected') errorMsg.value = r.message;
+    else router.visit('/mensajero');
 }
 const reportIncident = () => move('incident', { incident_reason: reason.value, note: note.value });
 
@@ -77,6 +81,7 @@ const lastIncident = computed(() => [...o.value.history].reverse().find((h) => h
             <template v-else><span>Ya está pagado</span><b>No cobres nada</b></template>
         </section>
 
+        <p v-if="errorMsg" class="alert bad" role="alert">{{ errorMsg }}</p>
         <p v-if="o.status === 'incident' && lastIncident" class="alert">
             Novedad: {{ incidentReasons[lastIncident.incident_reason ?? ''] ?? 'registrada' }}<template v-if="lastIncident.note"> — {{ lastIncident.note }}</template>.
             Puedes reintentar la entrega o esperar instrucciones de despacho.

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import type { OrderDetail, ProofRequired } from '@/types';
 import { money } from '@/shared/lib/format';
 import FieldError from '@/shared/ui/FieldError.vue';
 import SignaturePad from './SignaturePad.vue';
 import { shrinkPhoto } from '../device/camera';
 import { currentPosition } from '../device/location';
+import { sendOrQueue, type QueuedField } from '../device/offlineQueue';
 
 /**
  * Registrar la entrega: quién recibe, foto, firma y cobro. Lo obligatorio lo dice la
@@ -32,6 +33,7 @@ const pad = ref<InstanceType<typeof SignaturePad> | null>(null);
 const signed = ref(false);
 const preview = ref<string | null>(null);
 const working = ref(false);
+const sending = ref(false);
 const localError = ref<string | null>(null);
 
 async function pickPhoto(e: Event) {
@@ -64,14 +66,28 @@ async function submit() {
     form.longitude = pos?.longitude ?? null;
     working.value = false;
 
-    form
-        .transform((d) => ({
-            ...d,
-            latitude: d.latitude ?? '',
-            longitude: d.longitude ?? '',
-            payments: d.payments.map((p) => ({ method: p.method, amount: toNumber(p.amount), reference: p.reference })),
-        }))
-        .post(`/mensajero/pedidos/${props.order.id}/entregar`, { forceFormData: true, preserveScroll: true });
+    // Se envía con fetch: si no hay señal, queda guardada en el celular y se reenvía sola.
+    const fields: QueuedField[] = [
+        { key: 'receiver_name', value: form.receiver_name },
+        { key: 'receiver_document', value: form.receiver_document },
+        { key: 'note', value: form.note },
+    ];
+    if (form.latitude !== null && form.longitude !== null) {
+        fields.push({ key: 'latitude', value: String(form.latitude) }, { key: 'longitude', value: String(form.longitude) });
+    }
+    if (form.photo) fields.push({ key: 'photo', value: form.photo, filename: form.photo.name || 'foto.jpg' });
+    if (form.signature) fields.push({ key: 'signature', value: form.signature, filename: 'firma.png' });
+    form.payments.forEach((p, i) => {
+        fields.push({ key: `payments[${i}][method]`, value: p.method }, { key: `payments[${i}][amount]`, value: String(toNumber(p.amount)) });
+        if (p.reference) fields.push({ key: `payments[${i}][reference]`, value: p.reference });
+    });
+
+    sending.value = true;
+    const result = await sendOrQueue(`/mensajero/pedidos/${props.order.id}/entregar`, `Entrega de ${props.order.recipient.name}`, fields);
+    sending.value = false;
+    if (result.kind === 'rejected') return (localError.value = result.message);
+    // ok o en cola: volver a la ruta (si quedó en cola, el aviso de pendientes lo muestra el marco).
+    router.visit('/mensajero');
 }
 
 const firstError = computed(() => Object.values(form.errors)[0] ?? null);
@@ -130,8 +146,8 @@ const firstError = computed(() => Object.values(form.errors)[0] ?? null);
             </label>
 
             <p v-if="localError || firstError" class="alert bad" role="alert">{{ localError ?? firstError }}</p>
-            <button class="btn block big" type="submit" :disabled="form.processing || working">
-                {{ form.processing ? `Enviando… ${form.progress?.percentage ?? ''}${form.progress ? '%' : ''}` : working ? 'Preparando…' : 'Confirmar entrega' }}
+            <button class="btn block big" type="submit" :disabled="sending || working">
+                {{ sending ? 'Enviando…' : working ? 'Preparando…' : 'Confirmar entrega' }}
             </button>
         </form>
     </section>
