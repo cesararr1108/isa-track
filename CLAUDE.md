@@ -11,7 +11,7 @@ SaaS de logística y rastreo de domicilios para empresas de Medellín (multiempr
 - **Panel web:** Inertia.js + Vue 3 + TypeScript + Vite. Mapas: Leaflet + MapLibre (empaquetados, sin CDN).
 - **Prototipo de demostración:** `docs/prototipo/index.html` (HTML suelto, datos en memoria; ya no es la app real).
 - **Colores corporativos:** azul profundo `#0B1F3A` (menú, encabezados), verde menta `#00C896` (botones, confirmaciones, "en camino"), ámbar `#FFB800` (alertas, tarifas, puntos de interés). Tokens en `resources/js/shared/styles/tokens.css`.
-- **Documentación:** `README.md` (instalación y recetas), `docs/mapa-funciones.pdf` (mapa visual de funciones con capturas, para explicar el sistema), `docs/app-mensajero.md` (app del mensajero: PWA, cola sin señal y app Android con Capacitor), `docs/API.md` (manual de la API con ejemplos reales; PDF en `docs/manual-api.pdf`), `docs/guia-panel-frontend.pdf` (cómo funciona Vue/Vite/Inertia).
+- **Documentación:** `README.md` (instalación y recetas), `docs/mapa-funciones.pdf` (mapa visual de funciones con capturas, para explicar el sistema), `docs/manual-instalacion.md` (**manual paso a paso**: montar desarrollo en Windows, producción del sistema y de la app, con errores comunes), `docs/app-mensajero.md` (app del mensajero: PWA, cola sin señal y app Android con Capacitor), `docs/API.md` (manual de la API con ejemplos reales; PDF en `docs/manual-api.pdf`), `docs/guia-panel-frontend.pdf` (cómo funciona Vue/Vite/Inertia).
 
 ## 2. Comandos
 
@@ -147,6 +147,8 @@ Fuera de `src/`: `app/Models/User.php` (usuario con rol, permisos extra/quitados
 git pull origin main && composer install --no-dev --optimize-autoloader && npm ci && npm run build \
  && php artisan migrate --force && php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
+
+**Primera vez en producción:** `php artisan migrate --force` (nunca `--seed`: crea usuarios demo con clave `password`) y luego `php artisan isa:crear-empresa "Nombre" --admin-nombre=… --admin-email=…` crea la empresa y su administrador. Detalle completo en `docs/manual-instalacion.md`.
 
 Producción: `APP_ENV=production`, `APP_DEBUG=false`. Con HTTPS: `SESSION_SECURE_COOKIE=true` y `APP_URL=https://…`. Permisos: `chown -R www-data:www-data storage bootstrap/cache`. Las ramas de trabajo se suben también a `main` cuando el usuario lo pide.
 
