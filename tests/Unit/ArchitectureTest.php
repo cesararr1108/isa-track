@@ -23,8 +23,10 @@ final class ArchitectureTest extends TestCase
         $root = dirname(__DIR__, 2).'/src';
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root)) as $file) {
             $path = $file->getPathname();
-            if (str_ends_with($path, '.php') && preg_match('#/(Domain|Application)/#', $path)) {
-                yield substr($path, strlen($root) + 1) => [$path];
+            // En Windows las rutas usan "\\": se normaliza solo para comparar.
+            $normalized = str_replace('\\', '/', $path);
+            if (str_ends_with($normalized, '.php') && preg_match('#/(Domain|Application)/#', $normalized)) {
+                yield substr($normalized, strlen(str_replace('\\', '/', $root)) + 1) => [$path];
             }
         }
     }
